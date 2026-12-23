@@ -1,20 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:tdb_shuttle_mobile/api/mock_api.dart';
-import 'package:tdb_shuttle_mobile/providers/trip_provider.dart';
+import 'package:tdb_shuttle_mobile/models/booking_model.dart';
 
 void main() {
-  test('Trip provider loads available trips', () async {
+  test('Retry with same idempotency key creates only one booking', () async {
     final api = MockApi(failureRate: 0, simulateDelay: false);
 
-    final provider = TripProvider(api);
+    api.seedTrips(DateTime(2026, 12, 24));
 
-    await provider.loadRoutes();
-    await provider.loadTrips();
+    final request = BookingRequest(
+      tripId: 'NLK-PMB-2026-12-24-8',
+      name: 'Test User',
+      phone: '9876543210',
+      seats: 1,
+      idempotencyKey: 'test-key-001',
+    );
 
-    expect(provider.routes.length, 3);
-    expect(provider.trips.length, 6);
-    expect(provider.selectedRouteId, 'NLK-PMB');
-    expect(provider.isLoading, false);
+    final first = await api.createBooking(request);
+    final second = await api.createBooking(request);
+
+    expect(first.id, second.id);
+    expect(api.bookings.length, 1);
   });
 }

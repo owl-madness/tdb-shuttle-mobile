@@ -10,6 +10,8 @@ class MockApi {
 
   final bool simulateDelay;
 
+  final Map<String, BookingModel> _idempotencyRecords = {};
+
   MockApi({this.failureRate = 0.2, this.simulateDelay = true})
     : assert(failureRate >= 0 && failureRate <= 1);
 
@@ -113,6 +115,13 @@ class MockApi {
   Future<BookingModel> createBooking(BookingRequest request) async {
     await _delay();
 
+    // Return the existing booking if this request was already processed.
+    final existingBooking = _idempotencyRecords[request.idempotencyKey];
+
+    if (existingBooking != null) {
+      return existingBooking;
+    }
+
     final tripIndex = trips.indexWhere((trip) => trip.id == request.tripId);
 
     if (tripIndex == -1) {
@@ -147,6 +156,9 @@ class MockApi {
     );
 
     bookings.add(booking);
+
+    // Store the request key and its result.
+    _idempotencyRecords[request.idempotencyKey] = booking;
 
     trip.availableSeats = availableSeats - request.seats;
 

@@ -7,7 +7,7 @@ import 'providers/booking_provider.dart';
 import 'screens/trip_list_screen.dart';
 
 void main() {
-  final api = MockApi(failureRate: 0);
+  final api = MockApi(failureRate: 0.2);
 
   runApp(
     MultiProvider(

@@ -21,6 +21,16 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
   int seats = 1;
 
+  late final String _idempotencyKey;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _idempotencyKey =
+        '${widget.trip.id}-${DateTime.now().microsecondsSinceEpoch}';
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -32,14 +42,12 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final provider = context.read<BookingProvider>();
-
     final request = BookingRequest(
       tripId: widget.trip.id,
       name: _nameController.text.trim(),
       phone: _phoneController.text.trim(),
       seats: seats,
-      idempotencyKey:
-          '${widget.trip.id}-${DateTime.now().microsecondsSinceEpoch}',
+      idempotencyKey: _idempotencyKey,
     );
 
     final success = await provider.createBooking(request);
