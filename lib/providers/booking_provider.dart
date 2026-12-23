@@ -79,4 +79,10 @@ class BookingProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  void clearSearchResults() {
+    bookings = [];
+    errorMessage = null;
+    notifyListeners();
+  }
 }

@@ -16,6 +16,16 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   final _phoneController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<BookingProvider>().clearSearchResults();
+    });
+  }
+
+  @override
   void dispose() {
     _phoneController.dispose();
     super.dispose();
