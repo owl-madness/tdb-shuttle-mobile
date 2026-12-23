@@ -35,6 +35,9 @@ class AppStrings {
   String get departureTime => _text('Departure time', 'പുറപ്പെടുന്ന സമയം');
   String get available => _text('Available', 'ലഭ്യമാണ്');
   String get departed => _text('Departed', 'പുറപ്പെട്ടു');
+  String get selected => _text('Selected', 'തിരഞ്ഞെടുത്തു');
+  String get booked => _text('Booked', 'ബുക്ക് ചെയ്തു');
+  String get unavailable => _text('Unavailable', 'ലഭ്യമല്ല');
   String get fullyBooked =>
       _text('Fully booked', 'സീറ്റുകൾ മുഴുവൻ ബുക്ക് ചെയ്തു');
   String get full => _text('Full', 'നിറഞ്ഞു');
@@ -72,11 +75,50 @@ class AppStrings {
       _text('Confirm booking', 'ബുക്കിംഗ് ഉറപ്പാക്കുക');
   String get bookingConfirmed =>
       _text('Booking confirmed!', 'ബുക്കിംഗ് ഉറപ്പിച്ചു!');
-  String bookingSuccess(String id) => _text(
-    'Your shuttle booking is successful.\n\nBooking ID: $id',
-    'നിങ്ങളുടെ ഷട്ടിൽ ബുക്കിംഗ് വിജയിച്ചു.\n\nബുക്കിംഗ് ഐഡി: $id',
+  String get seatSelectionTitle =>
+      _text('Choose your seats', 'സീറ്റുകൾ തിരഞ്ഞെടുക്കുക');
+  String get driver => _text('Driver', 'ഡ്രൈവർ');
+  String get selectedSeats => _text('Selected seats', 'തിരഞ്ഞെടുത്ത സീറ്റുകൾ');
+  String get noSeatsSelected =>
+      _text('No seats selected', 'സീറ്റുകളൊന്നും തിരഞ്ഞെടുത്തിട്ടില്ല');
+  String get noSeatsAvailable => _text(
+    'No seats are available for this trip.',
+    'ഈ യാത്രയ്ക്ക് സീറ്റുകൾ ലഭ്യമല്ല.',
+  );
+  String get notEnoughSeats => _text(
+    'Not enough seats are available for this passenger count.',
+    'തിരഞ്ഞെടുത്ത യാത്രക്കാരുടെ എണ്ണത്തിന് മതിയായ സീറ്റുകൾ ലഭ്യമല്ല.',
+  );
+  String seatSelectionSummary(int selectedCount, int passengerCount) => _text(
+    '$selectedCount of $passengerCount seats selected',
+    '$passengerCount-ൽ $selectedCount സീറ്റുകൾ തിരഞ്ഞെടുത്തു',
+  );
+  String seatNumbers(List<int> seatNumbers) => _text(
+    'Seat numbers: ${seatNumbers.join(', ')}',
+    'സീറ്റ് നമ്പറുകൾ: ${seatNumbers.join(', ')}',
+  );
+  String bookingSuccess(String id, List<int> seatNumbers) => _text(
+    'Your shuttle booking is successful.\n\n'
+        'Booking ID: $id\n${this.seatNumbers(seatNumbers)}',
+    'നിങ്ങളുടെ ഷട്ടിൽ ബുക്കിംഗ് വിജയിച്ചു.\n\n'
+        'ബുക്കിംഗ് ഐഡി: $id\n${this.seatNumbers(seatNumbers)}',
   );
   String get done => _text('Done', 'ശരി');
+  String get chooseSeats => _text('Choose seats', 'സീറ്റുകൾ തിരഞ്ഞെടുക്കുക');
+  String get changeSeats => _text('Change seats', 'സീറ്റുകൾ മാറ്റുക');
+  String get continueBooking => _text('Continue', 'തുടരുക');
+  String get seatSelectionRequired => _text(
+    'Select seats before confirming your booking.',
+    'ബുക്കിംഗ് ഉറപ്പിക്കുന്നതിന് മുമ്പ് സീറ്റുകൾ തിരഞ്ഞെടുക്കുക.',
+  );
+  String seatCountMismatch(int count) => _text(
+    'Select exactly $count seats to continue.',
+    'തുടരാൻ കൃത്യമായി $count സീറ്റുകൾ തിരഞ്ഞെടുക്കുക.',
+  );
+  String get seatSelectionFailed => _text(
+    'Could not load seats. Please try again.',
+    'സീറ്റുകൾ ലോഡ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക.',
+  );
   String get bookingFailed => _text(
     'Booking failed. Please try again.',
     'ബുക്കിംഗ് പരാജയപ്പെട്ടു. വീണ്ടും ശ്രമിക്കുക.',
@@ -138,6 +180,9 @@ class AppStrings {
       'Booking not found.' => 'ബുക്കിംഗ് കണ്ടെത്തിയില്ല.',
       'Booking already cancelled.' => 'ബുക്കിംഗ് ഇതിനകം റദ്ദാക്കിയിട്ടുണ്ട്.',
       'Cannot cancel a departed trip.' => 'പുറപ്പെട്ട യാത്ര റദ്ദാക്കാനാവില്ല.',
+      'Invalid seat selection.' => 'സീറ്റ് തിരഞ്ഞെടുപ്പ് ശരിയല്ല.',
+      'Seat unavailable.' => 'ഈ സീറ്റ് ലഭ്യമല്ല.',
+      'Seat already booked.' => 'ഈ സീറ്റ് ഇതിനകം ബുക്ക് ചെയ്തിട്ടുണ്ട്.',
       _ => fallback,
     };
   }

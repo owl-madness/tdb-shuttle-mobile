@@ -4,6 +4,7 @@ class BookingModel {
   final String name;
   final String phone;
   final int seats;
+  final List<int> seatNumbers;
   final DateTime createdAt;
   bool isCancelled;
 
@@ -13,6 +14,7 @@ class BookingModel {
     required this.name,
     required this.phone,
     required this.seats,
+    required this.seatNumbers,
     required this.createdAt,
     this.isCancelled = false,
   });
@@ -23,6 +25,7 @@ class BookingRequest {
   final String name;
   final String phone;
   final int seats;
+  final List<int> seatNumbers;
   final String idempotencyKey;
 
   const BookingRequest({
@@ -30,6 +33,7 @@ class BookingRequest {
     required this.name,
     required this.phone,
     required this.seats,
+    required this.seatNumbers,
     required this.idempotencyKey,
   });
 }

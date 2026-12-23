@@ -5,6 +5,8 @@ import '../models/booking_model.dart';
 import '../models/trip_model.dart';
 import '../providers/booking_provider.dart';
 import '../providers/language_provider.dart';
+import '../providers/trip_provider.dart';
+import 'seat_selection_screen.dart';
 
 class BookingFormScreen extends StatefulWidget {
   final TripModel trip;
@@ -21,6 +23,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   final _phoneController = TextEditingController();
 
   int seats = 1;
+  List<int> selectedSeatNumbers = [];
 
   late final String _idempotencyKey;
 
@@ -41,14 +44,17 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
   Future<void> _book() async {
     if (!_formKey.currentState!.validate()) return;
+    if (selectedSeatNumbers.length != seats) return;
 
     final strings = context.read<LanguageProvider>().strings;
     final provider = context.read<BookingProvider>();
+    final tripProvider = context.read<TripProvider>();
     final request = BookingRequest(
       tripId: widget.trip.id,
       name: _nameController.text.trim(),
       phone: _phoneController.text.trim(),
       seats: seats,
+      seatNumbers: List.unmodifiable(selectedSeatNumbers),
       idempotencyKey: _idempotencyKey,
     );
 
@@ -57,6 +63,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
     if (!mounted) return;
 
     if (success) {
+      await tripProvider.loadTrips();
+      if (!mounted) return;
+
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -71,7 +80,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
           ),
           title: Text(strings.bookingConfirmed),
           content: Text(
-            strings.bookingSuccess(provider.booking!.id),
+            strings.bookingSuccess(provider.booking!.id, selectedSeatNumbers),
             textAlign: TextAlign.center,
           ),
           actions: [
@@ -86,6 +95,25 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
         ),
       );
     }
+  }
+
+  Future<void> _selectSeats() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final selected = await Navigator.push<List<int>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SeatSelectionScreen(
+          trip: widget.trip,
+          passengerCount: seats,
+          initialSelectedSeatNumbers: selectedSeatNumbers,
+        ),
+      ),
+    );
+
+    if (!mounted || selected == null) return;
+
+    setState(() => selectedSeatNumbers = selected);
   }
 
   @override
@@ -241,7 +269,10 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                         Expanded(child: Text(strings.passengers)),
                         IconButton(
                           onPressed: seats > 1
-                              ? () => setState(() => seats--)
+                              ? () => setState(() {
+                                  seats--;
+                                  selectedSeatNumbers = [];
+                                })
                               : null,
                           icon: const Icon(Icons.remove_circle_outline),
                         ),
@@ -254,11 +285,41 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                         ),
                         IconButton(
                           onPressed: seats < widget.trip.availableSeats
-                              ? () => setState(() => seats++)
+                              ? () => setState(() {
+                                  seats++;
+                                  selectedSeatNumbers = [];
+                                })
                               : null,
                           icon: const Icon(Icons.add_circle_outline),
                         ),
                       ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _selectSeats,
+                      icon: const Icon(Icons.event_seat_outlined),
+                      label: Text(
+                        selectedSeatNumbers.isEmpty
+                            ? strings.chooseSeats
+                            : strings.changeSeats,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    selectedSeatNumbers.isEmpty
+                        ? strings.seatSelectionRequired
+                        : strings.seatNumbers(selectedSeatNumbers),
+                    style: TextStyle(
+                      color: selectedSeatNumbers.isEmpty
+                          ? Colors.black54
+                          : const Color(0xFF145C45),
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
 
@@ -278,7 +339,11 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: provider.isLoading ? null : _book,
+                      onPressed:
+                          provider.isLoading ||
+                              selectedSeatNumbers.length != seats
+                          ? null
+                          : _book,
                       child: provider.isLoading
                           ? Row(
                               mainAxisSize: MainAxisSize.min,

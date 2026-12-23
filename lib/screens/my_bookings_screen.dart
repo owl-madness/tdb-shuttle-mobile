@@ -235,6 +235,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                 Text(strings.passenger(booking.name)),
                                 Text(strings.phone(booking.phone)),
                                 Text(strings.passengerCount(booking.seats)),
+                                Text(strings.seatNumbers(booking.seatNumbers)),
                                 if (!isCancelled && !hasDeparted) ...[
                                   const SizedBox(height: 12),
                                   SizedBox(

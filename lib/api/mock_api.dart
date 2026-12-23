@@ -2,9 +2,12 @@ import 'dart:math';
 
 import 'package:tdb_shuttle_mobile/models/booking_model.dart';
 import 'package:tdb_shuttle_mobile/models/route_model.dart';
+import 'package:tdb_shuttle_mobile/models/seat_availability.dart';
 import 'package:tdb_shuttle_mobile/models/trip_model.dart';
 
 class MockApi {
+  static const Set<int> unavailableSeatNumbers = {5, 6};
+
   final Random _random = Random();
   final double failureRate;
 
@@ -70,11 +73,21 @@ class MockApi {
   }
 
   int _getAvailableSeats(String tripId, [int totalSeats = 40]) {
-    final bookedSeats = bookings
-        .where((booking) => booking.tripId == tripId && !booking.isCancelled)
-        .fold<int>(0, (total, booking) => total + booking.seats);
+    final bookedSeats = _getBookedSeatNumbers(tripId);
+    return List<int>.generate(totalSeats, (index) => index + 1)
+        .where(
+          (seatNumber) =>
+              !bookedSeats.contains(seatNumber) &&
+              !unavailableSeatNumbers.contains(seatNumber),
+        )
+        .length;
+  }
 
-    return totalSeats - bookedSeats;
+  Set<int> _getBookedSeatNumbers(String tripId) {
+    return bookings
+        .where((booking) => booking.tripId == tripId && !booking.isCancelled)
+        .expand((booking) => booking.seatNumbers)
+        .toSet();
   }
 
   Future<void> _delay() async {
@@ -112,6 +125,20 @@ class MockApi {
     return result;
   }
 
+  Future<SeatAvailability> getSeatAvailability(String tripId) async {
+    await _delay();
+
+    final tripExists = trips.any((trip) => trip.id == tripId);
+    if (!tripExists) {
+      throw Exception('Trip not found.');
+    }
+
+    return SeatAvailability(
+      bookedSeatNumbers: Set.unmodifiable(_getBookedSeatNumbers(tripId)),
+      unavailableSeatNumbers: unavailableSeatNumbers,
+    );
+  }
+
   Future<BookingModel> createBooking(BookingRequest request) async {
     await _delay();
 
@@ -132,7 +159,9 @@ class MockApi {
 
     if (request.name.trim().isEmpty ||
         request.phone.trim().isEmpty ||
-        request.seats <= 0) {
+        request.seats <= 0 ||
+        request.seatNumbers.length != request.seats ||
+        request.seatNumbers.toSet().length != request.seats) {
       throw Exception('Invalid booking details.');
     }
 
@@ -140,9 +169,25 @@ class MockApi {
       throw Exception('Trip already departed.');
     }
 
+    final bookedSeatNumbers = _getBookedSeatNumbers(trip.id);
+
+    for (final seatNumber in request.seatNumbers) {
+      if (seatNumber < 1 || seatNumber > trip.totalSeats) {
+        throw Exception('Invalid seat selection.');
+      }
+
+      if (unavailableSeatNumbers.contains(seatNumber)) {
+        throw Exception('Seat unavailable.');
+      }
+
+      if (bookedSeatNumbers.contains(seatNumber)) {
+        throw Exception('Seat already booked.');
+      }
+    }
+
     final availableSeats = _getAvailableSeats(trip.id, trip.totalSeats);
 
-    if (request.seats > availableSeats) {
+    if (request.seatNumbers.length > availableSeats) {
       throw Exception('Not enough seats available.');
     }
 
@@ -152,6 +197,7 @@ class MockApi {
       name: request.name.trim(),
       phone: request.phone.trim(),
       seats: request.seats,
+      seatNumbers: List.unmodifiable(request.seatNumbers),
       createdAt: DateTime.now(),
     );
 

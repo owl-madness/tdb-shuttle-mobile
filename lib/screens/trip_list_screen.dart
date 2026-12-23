@@ -54,11 +54,11 @@ class _TripListScreenState extends State<TripListScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.info_outline),
-            tooltip: strings.information,
-          ),
+          // IconButton(
+          //   onPressed: () {},
+          //   icon: const Icon(Icons.info_outline),
+          //   tooltip: strings.information,
+          // ),
           const SizedBox(width: 8),
           TextButton(
             onPressed: () => context.read<LanguageProvider>().toggleLanguage(),
