@@ -9,19 +9,25 @@ import 'package:tdb_shuttle_mobile/screens/trip_list_screen.dart';
 void main() {
   testWidgets('Trip list displays available trips', (tester) async {
     final api = MockApi(failureRate: 0);
+    final provider = TripProvider(api);
 
     await tester.pumpWidget(
-      ChangeNotifierProvider(
-        create: (_) => TripProvider(api),
+      ChangeNotifierProvider.value(
+        value: provider,
         child: const MaterialApp(home: TripListScreen()),
       ),
     );
 
-    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    // Allow initial route and trip requests to finish.
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.pumpAndSettle();
 
-    expect(find.text('Nilakkal - Pamba Shuttle'), findsOneWidget);
-    expect(find.text('Available Trips'), findsOneWidget);
-    expect(find.text('Departure: 05:00'), findsOneWidget);
-    expect(find.text('Departure: 08:00'), findsOneWidget);
+    expect(find.text('TDB Shuttle'), findsOneWidget);
+    expect(find.text('Available shuttles'), findsOneWidget);
+    expect(find.text('05:00'), findsOneWidget);
+
+    // Verify that multiple trips were loaded.
+    expect(provider.trips.length, 6);
   });
 }
