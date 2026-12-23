@@ -1,4 +1,3 @@
-
 import 'dart:math';
 
 import 'package:tdb_shuttle_mobile/models/booking_model.dart';
@@ -10,7 +9,7 @@ class MockApi {
   final double failureRate;
 
   MockApi({this.failureRate = 0.2})
-      : assert(failureRate >= 0 && failureRate <= 1);
+    : assert(failureRate >= 0 && failureRate <= 1);
 
   final List<RouteModel> routes = [
     const RouteModel(
@@ -37,13 +36,17 @@ class MockApi {
   final List<BookingModel> bookings = [];
 
   void seedTrips(DateTime tripDate) {
-    int hour = 5;
+    const departureHours = [5, 8, 11, 14, 17, 20];
 
     for (final route in routes) {
-      final tripId =
-          '${route.id}-${tripDate.year}-${tripDate.month}-${tripDate.day}-$hour';
+      for (final hour in departureHours) {
+        final tripId =
+            '${route.id}-${tripDate.year}-${tripDate.month}-${tripDate.day}-$hour';
 
-      if (!trips.any((trip) => trip.id == tripId)) {
+        if (trips.any((trip) => trip.id == tripId)) {
+          continue;
+        }
+
         trips.add(
           TripModel(
             id: tripId,
@@ -59,29 +62,19 @@ class MockApi {
           ),
         );
       }
-
-      hour += 24 ~/ routes.length;
     }
   }
 
   int _getAvailableSeats(String tripId, [int totalSeats = 40]) {
     final bookedSeats = bookings
-        .where(
-          (booking) =>
-              booking.tripId == tripId && !booking.isCancelled,
-        )
-        .fold<int>(
-          0,
-          (total, booking) => total + booking.seats,
-        );
+        .where((booking) => booking.tripId == tripId && !booking.isCancelled)
+        .fold<int>(0, (total, booking) => total + booking.seats);
 
     return totalSeats - bookedSeats;
   }
 
   Future<void> _delay() async {
-    await Future.delayed(
-      Duration(milliseconds: 200 + _random.nextInt(1301)),
-    );
+    await Future.delayed(Duration(milliseconds: 200 + _random.nextInt(1301)));
 
     if (_random.nextDouble() < failureRate) {
       throw Exception('Something went wrong. Please try again.');
@@ -93,10 +86,7 @@ class MockApi {
     return routes;
   }
 
-  Future<List<TripModel>> getTrips(
-    String routeId,
-    DateTime date,
-  ) async {
+  Future<List<TripModel>> getTrips(String routeId, DateTime date) async {
     await _delay();
 
     seedTrips(date);
@@ -110,23 +100,16 @@ class MockApi {
 
     // Keep displayed seat availability synchronised.
     for (final trip in result) {
-      trip.availableSeats = _getAvailableSeats(
-        trip.id,
-        trip.totalSeats,
-      );
+      trip.availableSeats = _getAvailableSeats(trip.id, trip.totalSeats);
     }
 
     return result;
   }
 
-  Future<BookingModel> createBooking(
-    BookingRequest request,
-  ) async {
+  Future<BookingModel> createBooking(BookingRequest request) async {
     await _delay();
 
-    final tripIndex = trips.indexWhere(
-      (trip) => trip.id == request.tripId,
-    );
+    final tripIndex = trips.indexWhere((trip) => trip.id == request.tripId);
 
     if (tripIndex == -1) {
       throw Exception('Trip not found.');
@@ -144,10 +127,7 @@ class MockApi {
       throw Exception('Trip already departed.');
     }
 
-    final availableSeats = _getAvailableSeats(
-      trip.id,
-      trip.totalSeats,
-    );
+    final availableSeats = _getAvailableSeats(trip.id, trip.totalSeats);
 
     if (request.seats > availableSeats) {
       throw Exception('Not enough seats available.');
@@ -172,9 +152,7 @@ class MockApi {
   Future<List<BookingModel>> getBookings(String phone) async {
     await _delay();
 
-    return bookings
-        .where((booking) => booking.phone == phone.trim())
-        .toList();
+    return bookings.where((booking) => booking.phone == phone.trim()).toList();
   }
 
   Future<void> cancelBooking(String bookingId) async {
@@ -194,9 +172,7 @@ class MockApi {
       throw Exception('Booking already cancelled.');
     }
 
-    final tripIndex = trips.indexWhere(
-      (trip) => trip.id == booking.tripId,
-    );
+    final tripIndex = trips.indexWhere((trip) => trip.id == booking.tripId);
 
     if (tripIndex == -1) {
       throw Exception('Trip not found.');
@@ -210,9 +186,6 @@ class MockApi {
 
     booking.isCancelled = true;
 
-    trip.availableSeats = _getAvailableSeats(
-      trip.id,
-      trip.totalSeats,
-    );
+    trip.availableSeats = _getAvailableSeats(trip.id, trip.totalSeats);
   }
 }

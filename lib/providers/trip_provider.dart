@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../api/mock_api.dart';
@@ -46,10 +45,7 @@ class TripProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      trips = await api.getTrips(
-        selectedRouteId!,
-        selectedDate,
-      );
+      trips = await api.getTrips(selectedRouteId!, selectedDate);
     } catch (e) {
       errorMessage = e.toString();
     } finally {
@@ -69,6 +65,12 @@ class TripProvider extends ChangeNotifier {
   }
 
   Future<void> retry() async {
+    if (routes.isEmpty) {
+      await loadRoutes();
+
+      if (routes.isEmpty) return;
+    }
+
     await loadTrips();
   }
 }

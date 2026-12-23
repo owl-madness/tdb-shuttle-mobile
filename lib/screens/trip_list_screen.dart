@@ -144,17 +144,25 @@ class _TripListScreenState extends State<TripListScreen> {
             '${trip.departureTime.hour.toString().padLeft(2, '0')}:'
             '${trip.departureTime.minute.toString().padLeft(2, '0')}';
 
+        final isDeparted = !trip.departureTime.isAfter(DateTime.now());
+
+        final canBook = trip.availableSeats > 0 && !isDeparted;
+
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
           child: ListTile(
             leading: const Icon(Icons.directions_bus),
             title: Text('Departure: $time'),
             subtitle: Text('${trip.availableSeats} seats available'),
-
-            trailing: trip.availableSeats == 0
-                ? const Text('Full', style: TextStyle(color: Colors.red))
-                : const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: trip.availableSeats > 0
+            trailing: Text(
+              isDeparted
+                  ? 'Departed'
+                  : trip.availableSeats == 0
+                  ? 'Full'
+                  : 'Book',
+              style: TextStyle(color: canBook ? Colors.green : Colors.red),
+            ),
+            onTap: canBook
                 ? () {
                     Navigator.push(
                       context,
