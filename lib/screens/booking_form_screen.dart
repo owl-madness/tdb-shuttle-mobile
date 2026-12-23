@@ -1,22 +1,17 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/trip_model.dart';
 import '../models/booking_model.dart';
+import '../models/trip_model.dart';
 import '../providers/booking_provider.dart';
 
 class BookingFormScreen extends StatefulWidget {
   final TripModel trip;
 
-  const BookingFormScreen({
-    super.key,
-    required this.trip,
-  });
+  const BookingFormScreen({super.key, required this.trip});
 
   @override
-  State<BookingFormScreen> createState() =>
-      _BookingFormScreenState();
+  State<BookingFormScreen> createState() => _BookingFormScreenState();
 }
 
 class _BookingFormScreenState extends State<BookingFormScreen> {
@@ -43,7 +38,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
       name: _nameController.text.trim(),
       phone: _phoneController.text.trim(),
       seats: seats,
-      idempotencyKey: '${widget.trip.id}-${DateTime.now().microsecondsSinceEpoch}',
+      idempotencyKey:
+          '${widget.trip.id}-${DateTime.now().microsecondsSinceEpoch}',
     );
 
     final success = await provider.createBooking(request);
@@ -55,15 +51,25 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Booking Successful'),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          icon: const Icon(
+            Icons.check_circle,
+            color: Color(0xFF237D5A),
+            size: 52,
+          ),
+          title: const Text('Booking confirmed!'),
           content: Text(
+            'Your shuttle booking is successful.\n\n'
             'Booking ID: ${provider.booking!.id}',
+            textAlign: TextAlign.center,
           ),
           actions: [
-            TextButton(
+            FilledButton(
               onPressed: () {
                 Navigator.pop(dialogContext);
-                Navigator.pop(context);
+                Navigator.pop(context, true);
               },
               child: const Text('Done'),
             ),
@@ -75,26 +81,92 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final time =
+        '${widget.trip.departureTime.hour.toString().padLeft(2, '0')}:'
+        '${widget.trip.departureTime.minute.toString().padLeft(2, '0')}';
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Book Shuttle'),
-      ),
+      appBar: AppBar(title: const Text('Book your shuttle')),
       body: Consumer<BookingProvider>(
         builder: (context, provider, child) {
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(18),
             child: Form(
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Departure: ${widget.trip.departureTime.hour.toString().padLeft(2, '0')}:'
-                    '${widget.trip.departureTime.minute.toString().padLeft(2, '0')}',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF145C45),
+                      borderRadius: BorderRadius.circular(18),
                     ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'YOUR JOURNEY',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 11,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Row(
+                          children: [
+                            Icon(Icons.location_on, color: Colors.white),
+                            SizedBox(width: 8),
+                            Text(
+                              'Selected shuttle trip',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.access_time,
+                              color: Colors.white70,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Departure at $time',
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${widget.trip.availableSeats} seats available',
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 26),
+
+                  const Text(
+                    'Passenger details',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF183D2F),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Enter your details to confirm the booking.',
+                    style: TextStyle(color: Colors.black54),
                   ),
 
                   const SizedBox(height: 20),
@@ -102,8 +174,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                   TextFormField(
                     controller: _nameController,
                     decoration: const InputDecoration(
-                      labelText: 'Passenger Name',
-                      border: OutlineInputBorder(),
+                      labelText: 'Full name',
+                      prefixIcon: Icon(Icons.person_outline),
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
@@ -119,8 +191,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                     controller: _phoneController,
                     keyboardType: TextInputType.phone,
                     decoration: const InputDecoration(
-                      labelText: 'Phone Number',
-                      border: OutlineInputBorder(),
+                      labelText: 'Phone number',
+                      prefixIcon: Icon(Icons.phone_outlined),
                     ),
                     validator: (value) {
                       if (value == null ||
@@ -131,55 +203,85 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                     },
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 26),
 
                   const Text(
-                    'Number of Passengers',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    'Number of passengers',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
+                  const SizedBox(height: 12),
 
-                  Row(
-                    children: [
-                      IconButton(
-                        onPressed: seats > 1
-                            ? () => setState(() => seats--)
-                            : null,
-                        icon: const Icon(Icons.remove_circle_outline),
-                      ),
-                      Text(
-                        '$seats',
-                        style: const TextStyle(fontSize: 18),
-                      ),
-                      IconButton(
-                        onPressed: seats < widget.trip.availableSeats
-                            ? () => setState(() => seats++)
-                            : null,
-                        icon: const Icon(Icons.add_circle_outline),
-                      ),
-                    ],
-                  ),
-
-                  Text(
-                    '${widget.trip.availableSeats} seats available',
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE1E8E2)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.people_outline,
+                          color: Color(0xFF145C45),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(child: Text('Passengers')),
+                        IconButton(
+                          onPressed: seats > 1
+                              ? () => setState(() => seats--)
+                              : null,
+                          icon: const Icon(Icons.remove_circle_outline),
+                        ),
+                        Text(
+                          '$seats',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: seats < widget.trip.availableSeats
+                              ? () => setState(() => seats++)
+                              : null,
+                          icon: const Icon(Icons.add_circle_outline),
+                        ),
+                      ],
+                    ),
                   ),
 
                   if (provider.errorMessage != null) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     Text(
                       provider.errorMessage!,
                       style: const TextStyle(color: Colors.red),
                     ),
                   ],
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 28),
 
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: provider.isLoading ? null : _book,
                       child: provider.isLoading
-                          ? const CircularProgressIndicator()
-                          : const Text('Confirm Booking'),
+                          ? const SizedBox(
+                              height: 22,
+                              width: 22,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Text(
+                              'Confirm booking',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                     ),
                   ),
                 ],

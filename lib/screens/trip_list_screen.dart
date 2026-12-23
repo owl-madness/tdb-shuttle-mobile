@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:tdb_shuttle_mobile/screens/booking_form_screen.dart';
+import 'package:tdb_shuttle_mobile/models/trip_model.dart';
 
 import '../providers/trip_provider.dart';
+import '../screens/booking_form_screen.dart';
 
 class TripListScreen extends StatefulWidget {
   const TripListScreen({super.key});
@@ -16,98 +17,235 @@ class _TripListScreenState extends State<TripListScreen> {
   void initState() {
     super.initState();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+
+      final provider = context.read<TripProvider>();
+      await provider.loadRoutes();
+
       if (mounted) {
-        _loadData();
+        await provider.loadTrips();
       }
     });
-  }
-
-  Future<void> _loadData() async {
-    final provider = context.read<TripProvider>();
-
-    await provider.loadRoutes();
-
-    if (mounted) {
-      await provider.loadTrips();
-    }
-  }
-
-  Future<void> _selectDate(TripProvider provider) async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: provider.selectedDate,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 7)),
-    );
-
-    if (date != null) {
-      await provider.selectDate(date);
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nilakkal - Pamba Shuttle'),
-        centerTitle: true,
+        titleSpacing: 20,
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'TDB Shuttle',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            Text(
+              'Nilakkal • Pamba pilgrimage service',
+              style: TextStyle(fontSize: 11, color: Colors.white70),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.info_outline),
+            tooltip: 'Information',
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: Consumer<TripProvider>(
         builder: (context, provider, child) {
-          return Padding(
-            padding: const EdgeInsets.all(16),
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+            children: [
+              _buildWelcomeCard(),
+              const SizedBox(height: 24),
+
+              const Text(
+                'Your journey',
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF183D2F),
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              _buildRouteSelector(provider),
+              const SizedBox(height: 22),
+
+              const Text(
+                'Select travel date',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 12),
+
+              _buildDateSelector(provider),
+              const SizedBox(height: 26),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Available shuttles',
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF183D2F),
+                    ),
+                  ),
+                  Text(
+                    '${provider.trips.length} trips',
+                    style: const TextStyle(color: Colors.black54, fontSize: 13),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+
+              if (provider.isLoading)
+                const Padding(
+                  padding: EdgeInsets.all(40),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (provider.errorMessage != null)
+                _buildError(provider)
+              else if (provider.trips.isEmpty)
+                _buildEmptyState()
+              else
+                ...provider.trips.map((trip) => _buildTripCard(context, trip)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildWelcomeCard() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF145C45), Color(0xFF237D5A)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: const Row(
+        children: [
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Select Route',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-
-                DropdownButtonFormField<String>(
-                  initialValue: provider.selectedRouteId,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                  ),
-                  hint: const Text('Select route'),
-                  items: provider.routes.map((route) {
-                    return DropdownMenuItem(
-                      value: route.id,
-                      child: Text(route.name),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      provider.selectRoute(value);
-                    }
-                  },
-                ),
-
-                const SizedBox(height: 16),
-
-                OutlinedButton.icon(
-                  onPressed: () => _selectDate(provider),
-                  icon: const Icon(Icons.calendar_month),
-                  label: Text(
-                    '${provider.selectedDate.day}/'
-                    '${provider.selectedDate.month}/'
-                    '${provider.selectedDate.year}',
+                Text(
+                  'Travel with ease',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-
-                const SizedBox(height: 20),
-
-                const Text(
-                  'Available Trips',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                SizedBox(height: 8),
+                Text(
+                  'Book your shuttle and plan your pilgrimage.',
+                  style: TextStyle(color: Colors.white70, fontSize: 13),
                 ),
-
-                const SizedBox(height: 12),
-
-                Expanded(child: _buildTripList(provider)),
               ],
+            ),
+          ),
+          Icon(
+            Icons.directions_bus_filled_rounded,
+            color: Colors.white,
+            size: 48,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRouteSelector(TripProvider provider) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Select route',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          key: ValueKey(provider.selectedRouteId),
+          initialValue: provider.selectedRouteId,
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.route),
+            hintText: 'Choose your route',
+          ),
+          items: provider.routes.map((route) {
+            return DropdownMenuItem(value: route.id, child: Text(route.name));
+          }).toList(),
+          onChanged: (value) {
+            if (value != null) {
+              provider.selectRoute(value);
+            }
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDateSelector(TripProvider provider) {
+    final today = DateTime.now();
+
+    return SizedBox(
+      height: 78,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: 7,
+        itemBuilder: (context, index) {
+          final date = DateTime(today.year, today.month, today.day + index);
+
+          final selected =
+              date.year == provider.selectedDate.year &&
+              date.month == provider.selectedDate.month &&
+              date.day == provider.selectedDate.day;
+
+          return GestureDetector(
+            onTap: () => provider.selectDate(date),
+            child: Container(
+              width: 58,
+              margin: const EdgeInsets.only(right: 10),
+              decoration: BoxDecoration(
+                color: selected ? const Color(0xFF145C45) : Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: selected
+                      ? const Color(0xFF145C45)
+                      : const Color(0xFFE1E8E2),
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    ['M', 'T', 'W', 'T', 'F', 'S', 'S'][date.weekday - 1],
+                    style: TextStyle(
+                      color: selected ? Colors.white70 : Colors.black54,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    '${date.day}',
+                    style: TextStyle(
+                      color: selected ? Colors.white : Colors.black87,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         },
@@ -115,71 +253,187 @@ class _TripListScreenState extends State<TripListScreen> {
     );
   }
 
-  Widget _buildTripList(TripProvider provider) {
-    if (provider.isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
+  Widget _buildTripCard(BuildContext context, TripModel trip) {
+    final now = DateTime.now();
+    final isDeparted = !trip.departureTime.isAfter(now);
+    final isFull = trip.availableSeats <= 0;
+    final canBook = !isDeparted && !isFull;
 
-    if (provider.errorMessage != null) {
-      return Center(
+    final time =
+        '${trip.departureTime.hour.toString().padLeft(2, '0')}:'
+        '${trip.departureTime.minute.toString().padLeft(2, '0')}';
+
+    final status = isDeparted
+        ? 'Departed'
+        : isFull
+        ? 'Fully booked'
+        : 'Available';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE8EDE9)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(provider.errorMessage!),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: provider.retry,
-              child: const Text('Retry'),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAF3ED),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.directions_bus_rounded,
+                    color: Color(0xFF145C45),
+                    size: 25,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        time,
+                        style: const TextStyle(
+                          fontSize: 23,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF183D2F),
+                        ),
+                      ),
+                      const Text(
+                        'Departure time',
+                        style: TextStyle(fontSize: 12, color: Colors.black54),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: canBook
+                        ? const Color(0xFFE8F5EC)
+                        : const Color(0xFFFFEEEE),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    status,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: canBook
+                          ? const Color(0xFF237D5A)
+                          : Colors.red.shade700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 26),
+            Row(
+              children: [
+                const Icon(
+                  Icons.event_seat_outlined,
+                  size: 18,
+                  color: Colors.black54,
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  '${trip.availableSeats} seats remaining',
+                  style: const TextStyle(
+                    color: Colors.black87,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const Spacer(),
+                SizedBox(
+                  height: 42,
+                  child: FilledButton(
+                    onPressed: canBook
+                        ? () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => BookingFormScreen(trip: trip),
+                              ),
+                            );
+                          }
+                        : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF145C45),
+                      disabledBackgroundColor: Colors.grey.shade300,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                    ),
+                    child: Text(
+                      isDeparted
+                          ? 'Departed'
+                          : isFull
+                          ? 'Full'
+                          : 'Book',
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
-      );
-    }
+      ),
+    );
+  }
 
-    if (provider.trips.isEmpty) {
-      return const Center(child: Text('No trips available for this date.'));
-    }
-
-    return ListView.builder(
-      itemCount: provider.trips.length,
-      itemBuilder: (context, index) {
-        final trip = provider.trips[index];
-
-        final time =
-            '${trip.departureTime.hour.toString().padLeft(2, '0')}:'
-            '${trip.departureTime.minute.toString().padLeft(2, '0')}';
-
-        final isDeparted = !trip.departureTime.isAfter(DateTime.now());
-
-        final canBook = trip.availableSeats > 0 && !isDeparted;
-
-        return Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          child: ListTile(
-            leading: const Icon(Icons.directions_bus),
-            title: Text('Departure: $time'),
-            subtitle: Text('${trip.availableSeats} seats available'),
-            trailing: Text(
-              isDeparted
-                  ? 'Departed'
-                  : trip.availableSeats == 0
-                  ? 'Full'
-                  : 'Book',
-              style: TextStyle(color: canBook ? Colors.green : Colors.red),
+  Widget _buildError(TripProvider provider) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            const Icon(
+              Icons.cloud_off_outlined,
+              size: 42,
+              color: Colors.redAccent,
             ),
-            onTap: canBook
-                ? () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => BookingFormScreen(trip: trip),
-                      ),
-                    );
-                  }
-                : null,
+            const SizedBox(height: 10),
+            Text(provider.errorMessage!, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: provider.retry,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Try again'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return const Padding(
+      padding: EdgeInsets.all(30),
+      child: Column(
+        children: [
+          Icon(Icons.directions_bus_outlined, size: 48, color: Colors.black38),
+          SizedBox(height: 12),
+          Text(
+            'No trips available',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
-        );
-      },
+          SizedBox(height: 5),
+          Text(
+            'Try selecting another date or route.',
+            style: TextStyle(color: Colors.black54),
+          ),
+        ],
+      ),
     );
   }
 }
