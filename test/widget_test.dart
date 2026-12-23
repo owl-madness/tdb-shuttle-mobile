@@ -1,30 +1,27 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter/material.dart';
 
-import 'package:tdb_shuttle_mobile/main.dart';
+import 'package:tdb_shuttle_mobile/api/mock_api.dart';
+import 'package:tdb_shuttle_mobile/providers/trip_provider.dart';
+import 'package:tdb_shuttle_mobile/screens/trip_list_screen.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Trip list displays available trips', (tester) async {
+    final api = MockApi(failureRate: 0);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => TripProvider(api),
+        child: const MaterialApp(home: TripListScreen()),
+      ),
+    );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Nilakkal - Pamba Shuttle'), findsOneWidget);
+    expect(find.text('Available Trips'), findsOneWidget);
+    expect(find.text('Departure: 05:00'), findsOneWidget);
+    expect(find.text('Departure: 08:00'), findsOneWidget);
   });
 }
