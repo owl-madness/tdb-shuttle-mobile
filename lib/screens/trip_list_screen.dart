@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:tdb_shuttle_mobile/models/trip_model.dart';
+import 'package:tdb_shuttle_mobile/screens/my_bookings_screen.dart';
 
 import '../providers/trip_provider.dart';
 import '../screens/booking_form_screen.dart';
@@ -17,14 +18,15 @@ class _TripListScreenState extends State<TripListScreen> {
   void initState() {
     super.initState();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
 
       final provider = context.read<TripProvider>();
-      await provider.loadRoutes();
 
-      if (mounted) {
-        await provider.loadTrips();
+      if (provider.routes.isEmpty) {
+        provider.loadRoutes().then((_) {
+          if (mounted) provider.loadTrips();
+        });
       }
     });
   }
@@ -54,6 +56,16 @@ class _TripListScreenState extends State<TripListScreen> {
             tooltip: 'Information',
           ),
           const SizedBox(width: 8),
+          IconButton(
+            icon: const Icon(Icons.confirmation_number_outlined),
+            tooltip: 'My Bookings',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const MyBookingsScreen()),
+              );
+            },
+          ),
         ],
       ),
       body: Consumer<TripProvider>(

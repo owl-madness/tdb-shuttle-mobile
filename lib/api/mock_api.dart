@@ -8,7 +8,9 @@ class MockApi {
   final Random _random = Random();
   final double failureRate;
 
-  MockApi({this.failureRate = 0.2})
+  final bool simulateDelay;
+
+  MockApi({this.failureRate = 0.2, this.simulateDelay = true})
     : assert(failureRate >= 0 && failureRate <= 1);
 
   final List<RouteModel> routes = [
@@ -74,7 +76,9 @@ class MockApi {
   }
 
   Future<void> _delay() async {
-    await Future.delayed(Duration(milliseconds: 200 + _random.nextInt(1301)));
+    if (simulateDelay) {
+      await Future.delayed(Duration(milliseconds: 200 + _random.nextInt(1301)));
+    }
 
     if (_random.nextDouble() < failureRate) {
       throw Exception('Something went wrong. Please try again.');
