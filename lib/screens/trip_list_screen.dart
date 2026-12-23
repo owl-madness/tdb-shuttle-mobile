@@ -7,7 +7,10 @@ import '../providers/trip_provider.dart';
 import '../screens/booking_form_screen.dart';
 
 class TripListScreen extends StatefulWidget {
-  const TripListScreen({super.key});
+  final String? routeId;
+  final DateTime? date;
+
+  const TripListScreen({super.key, this.routeId, this.date});
 
   @override
   State<TripListScreen> createState() => _TripListScreenState();
@@ -21,13 +24,10 @@ class _TripListScreenState extends State<TripListScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
 
-      final provider = context.read<TripProvider>();
-
-      if (provider.routes.isEmpty) {
-        provider.loadRoutes().then((_) {
-          if (mounted) provider.loadTrips();
-        });
-      }
+      context.read<TripProvider>().initialize(
+        routeId: widget.routeId,
+        date: widget.date,
+      );
     });
   }
 

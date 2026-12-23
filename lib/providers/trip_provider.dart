@@ -44,9 +44,18 @@ class TripProvider extends ChangeNotifier {
     await prefs.setString('selectedDate', selectedDate.toIso8601String());
   }
 
-  // Initial loading.
-  Future<void> initialize() async {
+  Future<void> initialize({String? routeId, DateTime? date}) async {
     await restoreSelection();
+
+    // Deep-link values take priority over saved preferences.
+    if (routeId != null && routeId.isNotEmpty) {
+      selectedRouteId = routeId;
+    }
+
+    if (date != null) {
+      selectedDate = date;
+    }
+
     await loadRoutes();
     await loadTrips();
   }

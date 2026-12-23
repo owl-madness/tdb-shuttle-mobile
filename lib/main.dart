@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
+import 'package:tdb_shuttle_mobile/providers/language_provider.dart';
 
 import 'api/mock_api.dart';
 import 'providers/trip_provider.dart';
@@ -14,6 +16,9 @@ void main() {
       providers: [
         ChangeNotifierProvider(create: (_) => TripProvider(api)),
         ChangeNotifierProvider(create: (_) => BookingProvider(api)),
+        ChangeNotifierProvider(
+          create: (_) => LanguageProvider()..loadLanguage(),
+        ),
       ],
       child: const MyApp(),
     ),
@@ -23,11 +28,34 @@ void main() {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
+  static final GoRouter _router = GoRouter(
+    initialLocation: '/',
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (context, state) {
+          print('Deep link URI: ${state.uri}');
+          print('Route: ${state.uri.queryParameters['route']}');
+          print('Date: ${state.uri.queryParameters['date']}');
+
+          final routeId = state.uri.queryParameters['route'];
+          final dateString = state.uri.queryParameters['date'];
+
+          final date = dateString == null
+              ? null
+              : DateTime.tryParse(dateString);
+
+          return TripListScreen(routeId: routeId, date: date);
+        },
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     const primary = Color(0xFF145C45);
 
-    return MaterialApp(
+    return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       title: 'TDB Shuttle',
       theme: ThemeData(
@@ -74,7 +102,7 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const TripListScreen(),
+      routerConfig: _router,
     );
   }
 }
