@@ -54,10 +54,11 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const primary = Color(0xFF145C45);
+    final strings = context.watch<LanguageProvider>().strings;
 
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
-      title: 'TDB Shuttle',
+      title: strings.appTitle,
       theme: ThemeData(
         useMaterial3: true,
         scaffoldBackgroundColor: const Color(0xFFF5F7F4),

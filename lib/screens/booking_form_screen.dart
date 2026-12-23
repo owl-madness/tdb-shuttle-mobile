@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/booking_model.dart';
 import '../models/trip_model.dart';
 import '../providers/booking_provider.dart';
+import '../providers/language_provider.dart';
 
 class BookingFormScreen extends StatefulWidget {
   final TripModel trip;
@@ -41,6 +42,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   Future<void> _book() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final strings = context.read<LanguageProvider>().strings;
     final provider = context.read<BookingProvider>();
     final request = BookingRequest(
       tripId: widget.trip.id,
@@ -67,10 +69,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             color: Color(0xFF237D5A),
             size: 52,
           ),
-          title: const Text('Booking confirmed!'),
+          title: Text(strings.bookingConfirmed),
           content: Text(
-            'Your shuttle booking is successful.\n\n'
-            'Booking ID: ${provider.booking!.id}',
+            strings.bookingSuccess(provider.booking!.id),
             textAlign: TextAlign.center,
           ),
           actions: [
@@ -79,7 +80,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                 Navigator.pop(dialogContext);
                 Navigator.pop(context, true);
               },
-              child: const Text('Done'),
+              child: Text(strings.done),
             ),
           ],
         ),
@@ -89,12 +90,13 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.watch<LanguageProvider>().strings;
     final time =
         '${widget.trip.departureTime.hour.toString().padLeft(2, '0')}:'
         '${widget.trip.departureTime.minute.toString().padLeft(2, '0')}';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Book your shuttle')),
+      appBar: AppBar(title: Text(strings.bookingTitle)),
       body: Consumer<BookingProvider>(
         builder: (context, provider, child) {
           return SingleChildScrollView(
@@ -114,8 +116,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'YOUR JOURNEY',
+                        Text(
+                          strings.journeyLabel,
                           style: TextStyle(
                             color: Colors.white70,
                             fontSize: 11,
@@ -123,12 +125,12 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        const Row(
+                        Row(
                           children: [
                             Icon(Icons.location_on, color: Colors.white),
                             SizedBox(width: 8),
                             Text(
-                              'Selected shuttle trip',
+                              strings.selectedTrip,
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 17,
@@ -147,14 +149,14 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'Departure at $time',
+                              strings.departureAt(time),
                               style: const TextStyle(color: Colors.white),
                             ),
                           ],
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '${widget.trip.availableSeats} seats available',
+                          strings.seatsAvailable(widget.trip.availableSeats),
                           style: const TextStyle(color: Colors.white70),
                         ),
                       ],
@@ -163,8 +165,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
                   const SizedBox(height: 26),
 
-                  const Text(
-                    'Passenger details',
+                  Text(
+                    strings.passengerDetails,
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -172,8 +174,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Enter your details to confirm the booking.',
+                  Text(
+                    strings.enterDetails,
                     style: TextStyle(color: Colors.black54),
                   ),
 
@@ -181,13 +183,13 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
                   TextFormField(
                     controller: _nameController,
-                    decoration: const InputDecoration(
-                      labelText: 'Full name',
+                    decoration: InputDecoration(
+                      labelText: strings.fullName,
                       prefixIcon: Icon(Icons.person_outline),
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Enter passenger name';
+                        return strings.enterPassengerName;
                       }
                       return null;
                     },
@@ -198,14 +200,14 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                   TextFormField(
                     controller: _phoneController,
                     keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      labelText: 'Phone number',
+                    decoration: InputDecoration(
+                      labelText: strings.phoneNumber,
                       prefixIcon: Icon(Icons.phone_outlined),
                     ),
                     validator: (value) {
                       if (value == null ||
                           !RegExp(r'^[0-9]{10}$').hasMatch(value.trim())) {
-                        return 'Enter a valid 10-digit phone number';
+                        return strings.validPhone;
                       }
                       return null;
                     },
@@ -213,8 +215,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
                   const SizedBox(height: 26),
 
-                  const Text(
-                    'Number of passengers',
+                  Text(
+                    strings.numberOfPassengers,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 12),
@@ -236,7 +238,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                           color: Color(0xFF145C45),
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(child: Text('Passengers')),
+                        Expanded(child: Text(strings.passengers)),
                         IconButton(
                           onPressed: seats > 1
                               ? () => setState(() => seats--)
@@ -263,7 +265,10 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                   if (provider.errorMessage != null) ...[
                     const SizedBox(height: 16),
                     Text(
-                      provider.errorMessage!,
+                      strings.translateError(
+                        provider.errorMessage,
+                        fallback: strings.bookingFailed,
+                      ),
                       style: const TextStyle(color: Colors.red),
                     ),
                   ],
@@ -275,16 +280,23 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                     child: ElevatedButton(
                       onPressed: provider.isLoading ? null : _book,
                       child: provider.isLoading
-                          ? const SizedBox(
-                              height: 22,
-                              width: 22,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const SizedBox(
+                                  height: 22,
+                                  width: 22,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Text(strings.loading),
+                              ],
                             )
-                          : const Text(
-                              'Confirm booking',
+                          : Text(
+                              strings.confirmBooking,
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,

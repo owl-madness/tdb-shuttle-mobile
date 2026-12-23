@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/booking_provider.dart';
+import '../providers/language_provider.dart';
 import '../providers/trip_provider.dart';
 import '../models/booking_model.dart';
 
@@ -32,12 +33,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   }
 
   Future<void> _searchBookings() async {
+    final strings = context.read<LanguageProvider>().strings;
     final phone = _phoneController.text.trim();
 
     if (!RegExp(r'^[0-9]{10}$').hasMatch(phone)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid 10-digit phone number')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.validPhone)));
       return;
     }
 
@@ -45,19 +46,20 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   }
 
   Future<void> _cancelBooking(BookingModel booking) async {
+    final strings = context.read<LanguageProvider>().strings;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Cancel booking?'),
-        content: const Text('Are you sure you want to cancel this booking?'),
+        title: Text(strings.cancelBookingQuestion),
+        content: Text(strings.confirmCancel),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep booking'),
+            child: Text(strings.keepBooking),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Cancel booking'),
+            child: Text(strings.cancelBooking),
           ),
         ],
       ),
@@ -78,14 +80,15 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
       if (!mounted) return;
 
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Booking cancelled successfully')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(strings.bookingCancelled)));
     } else {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            bookingProvider.cancellationError ?? 'Cancellation failed',
+            strings.translateError(
+              bookingProvider.cancellationError,
+              fallback: strings.cancellationFailed,
+            ),
           ),
         ),
       );
@@ -94,11 +97,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.watch<LanguageProvider>().strings;
     final bookingProvider = context.watch<BookingProvider>();
     final tripProvider = context.watch<TripProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My Bookings')),
+      appBar: AppBar(title: Text(strings.myBookings)),
       body: SafeArea(
         child: Column(
           children: [
@@ -110,9 +114,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                     controller: _phoneController,
                     keyboardType: TextInputType.phone,
                     maxLength: 10,
-                    decoration: const InputDecoration(
-                      labelText: 'Phone number',
-                      hintText: 'Enter booking phone number',
+                    decoration: InputDecoration(
+                      labelText: strings.phoneNumber,
+                      hintText: strings.phoneSearchHint,
                       prefixIcon: Icon(Icons.phone),
                       border: OutlineInputBorder(),
                       counterText: '',
@@ -125,7 +129,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       onPressed: bookingProvider.isLoading
                           ? null
                           : _searchBookings,
-                      child: const Text('Search bookings'),
+                      child: Text(strings.searchBookings),
                     ),
                   ),
                 ],
@@ -133,11 +137,27 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
             ),
             Expanded(
               child: bookingProvider.isLoading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircularProgressIndicator(),
+                          const SizedBox(height: 12),
+                          Text(strings.loading),
+                        ],
+                      ),
+                    )
                   : bookingProvider.errorMessage != null
-                  ? Center(child: Text(bookingProvider.errorMessage!))
+                  ? Center(
+                      child: Text(
+                        strings.translateError(
+                          bookingProvider.errorMessage,
+                          fallback: strings.searchFailed,
+                        ),
+                      ),
+                    )
                   : bookingProvider.bookings.isEmpty
-                  ? const Center(child: Text('No bookings found'))
+                  ? Center(child: Text(strings.noBookings))
                   : ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: bookingProvider.bookings.length,
@@ -179,10 +199,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                     Chip(
                                       label: Text(
                                         isCancelled
-                                            ? 'Cancelled'
+                                            ? strings.cancelled
                                             : hasDeparted
-                                            ? 'Departed'
-                                            : 'Confirmed',
+                                            ? strings.departed
+                                            : strings.confirmed,
                                       ),
                                       backgroundColor: isCancelled
                                           ? Colors.red.shade100
@@ -194,7 +214,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                 ),
                                 const SizedBox(height: 12),
                                 Text(
-                                  route?.name ?? 'Trip unavailable',
+                                  route?.name ?? strings.tripUnavailable,
                                   style: const TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
@@ -203,13 +223,18 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                 if (trip != null) ...[
                                   const SizedBox(height: 6),
                                   Text(
-                                    'Departure: ${trip.departureTime.toString().substring(0, 16)}',
+                                    strings.departure(
+                                      trip.departureTime.toString().substring(
+                                        0,
+                                        16,
+                                      ),
+                                    ),
                                   ),
                                 ],
                                 const SizedBox(height: 6),
-                                Text('Passenger: ${booking.name}'),
-                                Text('Phone: ${booking.phone}'),
-                                Text('Passengers: ${booking.seats}'),
+                                Text(strings.passenger(booking.name)),
+                                Text(strings.phone(booking.phone)),
+                                Text(strings.passengerCount(booking.seats)),
                                 if (!isCancelled && !hasDeparted) ...[
                                   const SizedBox(height: 12),
                                   SizedBox(
@@ -218,7 +243,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                       onPressed: bookingProvider.isCancelling
                                           ? null
                                           : () => _cancelBooking(booking),
-                                      child: const Text('Cancel booking'),
+                                      child: Text(strings.cancelBooking),
                                     ),
                                   ),
                                 ],

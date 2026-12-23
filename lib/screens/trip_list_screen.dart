@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:tdb_shuttle_mobile/models/trip_model.dart';
 import 'package:tdb_shuttle_mobile/screens/my_bookings_screen.dart';
 
+import '../l10n/app_strings.dart';
+import '../providers/language_provider.dart';
 import '../providers/trip_provider.dart';
 import '../screens/booking_form_screen.dart';
 
@@ -33,18 +35,20 @@ class _TripListScreenState extends State<TripListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.watch<LanguageProvider>().strings;
+
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 20,
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'TDB Shuttle',
+              strings.appTitle,
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             Text(
-              'Nilakkal • Pamba pilgrimage service',
+              strings.appSubtitle,
               style: TextStyle(fontSize: 11, color: Colors.white70),
             ),
           ],
@@ -53,12 +57,19 @@ class _TripListScreenState extends State<TripListScreen> {
           IconButton(
             onPressed: () {},
             icon: const Icon(Icons.info_outline),
-            tooltip: 'Information',
+            tooltip: strings.information,
           ),
           const SizedBox(width: 8),
+          TextButton(
+            onPressed: () => context.read<LanguageProvider>().toggleLanguage(),
+            child: Text(
+              strings.switchLanguage,
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.confirmation_number_outlined),
-            tooltip: 'My Bookings',
+            tooltip: strings.myBookings,
             onPressed: () {
               Navigator.push(
                 context,
@@ -73,11 +84,11 @@ class _TripListScreenState extends State<TripListScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
             children: [
-              _buildWelcomeCard(),
+              _buildWelcomeCard(strings),
               const SizedBox(height: 24),
 
-              const Text(
-                'Your journey',
+              Text(
+                strings.yourJourney,
                 style: TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.bold,
@@ -86,23 +97,23 @@ class _TripListScreenState extends State<TripListScreen> {
               ),
               const SizedBox(height: 14),
 
-              _buildRouteSelector(provider),
+              _buildRouteSelector(provider, strings),
               const SizedBox(height: 22),
 
-              const Text(
-                'Select travel date',
+              Text(
+                strings.selectTravelDate,
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 12),
 
-              _buildDateSelector(provider),
+              _buildDateSelector(provider, strings),
               const SizedBox(height: 26),
 
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Available shuttles',
+                  Text(
+                    strings.availableShuttles,
                     style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.bold,
@@ -110,7 +121,7 @@ class _TripListScreenState extends State<TripListScreen> {
                     ),
                   ),
                   Text(
-                    '${provider.trips.length} trips',
+                    strings.trips(provider.trips.length),
                     style: const TextStyle(color: Colors.black54, fontSize: 13),
                   ),
                 ],
@@ -118,16 +129,27 @@ class _TripListScreenState extends State<TripListScreen> {
               const SizedBox(height: 14),
 
               if (provider.isLoading)
-                const Padding(
-                  padding: EdgeInsets.all(40),
-                  child: Center(child: CircularProgressIndicator()),
+                Padding(
+                  padding: const EdgeInsets.all(40),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: 12),
+                        Text(strings.loading),
+                      ],
+                    ),
+                  ),
                 )
               else if (provider.errorMessage != null)
-                _buildError(provider)
+                _buildError(provider, strings)
               else if (provider.trips.isEmpty)
-                _buildEmptyState()
+                _buildEmptyState(strings)
               else
-                ...provider.trips.map((trip) => _buildTripCard(context, trip)),
+                ...provider.trips.map(
+                  (trip) => _buildTripCard(context, trip, strings),
+                ),
             ],
           );
         },
@@ -135,7 +157,7 @@ class _TripListScreenState extends State<TripListScreen> {
     );
   }
 
-  Widget _buildWelcomeCard() {
+  Widget _buildWelcomeCard(AppStrings strings) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -146,14 +168,14 @@ class _TripListScreenState extends State<TripListScreen> {
           end: Alignment.bottomRight,
         ),
       ),
-      child: const Row(
+      child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Travel with ease',
+                  strings.welcomeTitle,
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 21,
@@ -162,7 +184,7 @@ class _TripListScreenState extends State<TripListScreen> {
                 ),
                 SizedBox(height: 8),
                 Text(
-                  'Book your shuttle and plan your pilgrimage.',
+                  strings.welcomeSubtitle,
                   style: TextStyle(color: Colors.white70, fontSize: 13),
                 ),
               ],
@@ -178,21 +200,21 @@ class _TripListScreenState extends State<TripListScreen> {
     );
   }
 
-  Widget _buildRouteSelector(TripProvider provider) {
+  Widget _buildRouteSelector(TripProvider provider, AppStrings strings) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Select route',
+        Text(
+          strings.selectRoute,
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           key: ValueKey(provider.selectedRouteId),
           initialValue: provider.selectedRouteId,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             prefixIcon: Icon(Icons.route),
-            hintText: 'Choose your route',
+            hintText: strings.chooseRoute,
           ),
           items: provider.routes.map((route) {
             return DropdownMenuItem(value: route.id, child: Text(route.name));
@@ -207,7 +229,7 @@ class _TripListScreenState extends State<TripListScreen> {
     );
   }
 
-  Widget _buildDateSelector(TripProvider provider) {
+  Widget _buildDateSelector(TripProvider provider, AppStrings strings) {
     final today = DateTime.now();
 
     return SizedBox(
@@ -241,7 +263,7 @@ class _TripListScreenState extends State<TripListScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    ['M', 'T', 'W', 'T', 'F', 'S', 'S'][date.weekday - 1],
+                    strings.dayShort(date.weekday),
                     style: TextStyle(
                       color: selected ? Colors.white70 : Colors.black54,
                       fontSize: 12,
@@ -265,7 +287,11 @@ class _TripListScreenState extends State<TripListScreen> {
     );
   }
 
-  Widget _buildTripCard(BuildContext context, TripModel trip) {
+  Widget _buildTripCard(
+    BuildContext context,
+    TripModel trip,
+    AppStrings strings,
+  ) {
     final now = DateTime.now();
     final isDeparted = !trip.departureTime.isAfter(now);
     final isFull = trip.availableSeats <= 0;
@@ -276,10 +302,10 @@ class _TripListScreenState extends State<TripListScreen> {
         '${trip.departureTime.minute.toString().padLeft(2, '0')}';
 
     final status = isDeparted
-        ? 'Departed'
+        ? strings.departed
         : isFull
-        ? 'Fully booked'
-        : 'Available';
+        ? strings.fullyBooked
+        : strings.available;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -319,8 +345,8 @@ class _TripListScreenState extends State<TripListScreen> {
                           color: Color(0xFF183D2F),
                         ),
                       ),
-                      const Text(
-                        'Departure time',
+                      Text(
+                        strings.departureTime,
                         style: TextStyle(fontSize: 12, color: Colors.black54),
                       ),
                     ],
@@ -360,7 +386,7 @@ class _TripListScreenState extends State<TripListScreen> {
                 ),
                 const SizedBox(width: 7),
                 Text(
-                  '${trip.availableSeats} seats remaining',
+                  strings.seatsRemaining(trip.availableSeats),
                   style: const TextStyle(
                     color: Colors.black87,
                     fontWeight: FontWeight.w500,
@@ -388,10 +414,10 @@ class _TripListScreenState extends State<TripListScreen> {
                     ),
                     child: Text(
                       isDeparted
-                          ? 'Departed'
+                          ? strings.departed
                           : isFull
-                          ? 'Full'
-                          : 'Book',
+                          ? strings.full
+                          : strings.book,
                     ),
                   ),
                 ),
@@ -403,7 +429,7 @@ class _TripListScreenState extends State<TripListScreen> {
     );
   }
 
-  Widget _buildError(TripProvider provider) {
+  Widget _buildError(TripProvider provider, AppStrings strings) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -415,12 +441,18 @@ class _TripListScreenState extends State<TripListScreen> {
               color: Colors.redAccent,
             ),
             const SizedBox(height: 10),
-            Text(provider.errorMessage!, textAlign: TextAlign.center),
+            Text(
+              strings.translateError(
+                provider.errorMessage,
+                fallback: strings.tripLoadFailed,
+              ),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: provider.retry,
               icon: const Icon(Icons.refresh),
-              label: const Text('Try again'),
+              label: Text(strings.tryAgain),
             ),
           ],
         ),
@@ -428,21 +460,25 @@ class _TripListScreenState extends State<TripListScreen> {
     );
   }
 
-  Widget _buildEmptyState() {
-    return const Padding(
-      padding: EdgeInsets.all(30),
+  Widget _buildEmptyState(AppStrings strings) {
+    return Padding(
+      padding: const EdgeInsets.all(30),
       child: Column(
         children: [
-          Icon(Icons.directions_bus_outlined, size: 48, color: Colors.black38),
-          SizedBox(height: 12),
-          Text(
-            'No trips available',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          const Icon(
+            Icons.directions_bus_outlined,
+            size: 48,
+            color: Colors.black38,
           ),
-          SizedBox(height: 5),
+          const SizedBox(height: 12),
           Text(
-            'Try selecting another date or route.',
-            style: TextStyle(color: Colors.black54),
+            strings.noTrips,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            strings.tryAnotherDate,
+            style: const TextStyle(color: Colors.black54),
           ),
         ],
       ),
