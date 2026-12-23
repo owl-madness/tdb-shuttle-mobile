@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/mock_api.dart';
 import '../models/route_model.dart';
@@ -18,6 +19,38 @@ class TripProvider extends ChangeNotifier {
   bool isLoading = false;
   String? errorMessage;
 
+  // Identifies the latest trip request.
+  int _requestId = 0;
+
+  // Restore saved route and date.
+  Future<void> restoreSelection() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    selectedRouteId = prefs.getString('selectedRouteId');
+
+    final savedDate = prefs.getString('selectedDate');
+
+    if (savedDate != null) {
+      selectedDate = DateTime.tryParse(savedDate) ?? DateTime.now();
+    }
+  }
+
+  // Save route and date.
+  Future<void> _saveSelection() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setString('selectedRouteId', selectedRouteId ?? '');
+
+    await prefs.setString('selectedDate', selectedDate.toIso8601String());
+  }
+
+  // Initial loading.
+  Future<void> initialize() async {
+    await restoreSelection();
+    await loadRoutes();
+    await loadTrips();
+  }
+
   Future<void> loadRoutes() async {
     isLoading = true;
     errorMessage = null;
@@ -26,9 +59,12 @@ class TripProvider extends ChangeNotifier {
     try {
       routes = await api.getRoutes();
 
-      if (routes.isNotEmpty) {
-        selectedRouteId ??= routes.first.id;
+      // Use the first route if the saved route is invalid.
+      if (!routes.any((route) => route.id == selectedRouteId)) {
+        selectedRouteId = routes.isNotEmpty ? routes.first.id : null;
       }
+
+      await _saveSelection();
     } catch (e) {
       errorMessage = e.toString();
     } finally {
@@ -38,29 +74,50 @@ class TripProvider extends ChangeNotifier {
   }
 
   Future<void> loadTrips() async {
-    if (selectedRouteId == null) return;
+    final routeId = selectedRouteId;
+
+    if (routeId == null) return;
+
+    // Capture the current selection.
+    final requestId = ++_requestId;
+    final requestedDate = selectedDate;
 
     isLoading = true;
     errorMessage = null;
     notifyListeners();
 
     try {
-      trips = await api.getTrips(selectedRouteId!, selectedDate);
+      final result = await api.getTrips(routeId, requestedDate);
+
+      // Ignore outdated responses.
+      if (requestId != _requestId) return;
+
+      trips = result;
     } catch (e) {
+      if (requestId != _requestId) return;
+
       errorMessage = e.toString();
     } finally {
-      isLoading = false;
-      notifyListeners();
+      if (requestId == _requestId) {
+        isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> selectRoute(String routeId) async {
+    if (routeId == selectedRouteId) return;
+
     selectedRouteId = routeId;
+
+    await _saveSelection();
     await loadTrips();
   }
 
   Future<void> selectDate(DateTime date) async {
-    selectedDate = date;
+    selectedDate = DateTime(date.year, date.month, date.day);
+
+    await _saveSelection();
     await loadTrips();
   }
 
